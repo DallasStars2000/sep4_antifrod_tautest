@@ -1,0 +1,431 @@
+package main
+
+import (
+    "encoding/json"
+    "fmt"
+    "math"
+    "math/rand"
+    "net/http"
+    "sync"
+    "time"
+)
+
+type Payment struct {
+    ID            int     `json:"id"`
+    Time          string  `json:"time"`
+    Timestamp     int64   `json:"timestamp"`
+    Amount        float64 `json:"amount"`
+    Baseline      float64 `json:"baseline"`
+    VelocityScore float64 `json:"velocityScore"`
+    RuleScore     float64 `json:"ruleScore"`
+    MLProbability float64 `json:"mlProbability"`
+    LLR           float64 `json:"llr"`
+    CUSUM         float64 `json:"cusum"`
+    Decision      string  `json:"decision"`
+    IsFraud       bool    `json:"isFraud"`
+}
+
+var (
+    mu       sync.Mutex
+    payments []Payment
+
+    id       = 0
+    baseline = 100.0
+    cusum    = 0.0
+)
+
+const (
+    alpha = 0.06
+
+    normalSigma = 20.0
+    fraudProb   = 0.07
+    fraudShift  = 180.0
+
+    velocityWindowSec = 15
+
+    stepUpThreshold  = 2.0
+    reviewThreshold  = 4.5
+    declineThreshold = 8.0
+)
+
+// sigmoid переводит линейную модель в вероятность от 0 до 1.
+// В реальном ML здесь мог бы быть CatBoost / XGBoost / ONNX / neural net.
+func sigmoid(x float64) float64 {
+    return 1.0 / (1.0 + math.Exp(-x))
+}
+
+// safeLogit переводит вероятность fraud в LLR-подобный score:
+// LLR ~= log(p / (1-p)).
+func safeLogit(p float64) float64 {
+    eps := 1e-6
+    if p < eps {
+	p = eps
+    }
+    if p > 1.0-eps {
+	p = 1.0 - eps
+    }
+    return math.Log(p / (1.0 - p))
+}
+
+// Правила по реквизитам.
+// В демо реквизитов нет, поэтому имитируем rule-risk:
+// иногда платеж получает дополнительный риск как будто страна/устройство/получатель подозрительные.
+func ruleScore() float64 {
+    r := rand.Float64()
+
+    if r < 0.03 {
+	return 3.0 // условно blacklist / очень рискованный реквизит
+    }
+
+    if r < 0.10 {
+	return 1.2 // условно risky device / new beneficiary
+    }
+
+    return 0.0
+}
+
+// Ядро K(t,s) для velocity:
+// смотрим платежи за последние N секунд.
+// Это прямоугольное окно: K=1 внутри окна, K=0 вне окна.
+func velocityScore(now int64) float64 {
+    count := 0
+
+    for _, p := range payments {
+	if now-p.Timestamp <= velocityWindowSec {
+	    count++
+	}
+    }
+
+    if count <= 3 {
+	return 0.0
+    }
+
+    // Мягкий рост риска, чтобы velocity не взрывал модель слишком резко.
+    return math.Log1p(float64(count - 3))
+}
+
+// Это демонстрационная ML-модель.
+// Она принимает признаки и возвращает P(fraud | features).
+//
+// Признаки:
+// amountZ       — насколько сумма отличается от baseline
+// velocity      — скорость операций
+// rule          — риск от правил
+//
+// В production вместо этой функции вызывается реальная обученная модель.
+func mlScore(amountZ, velocity, rule float64) float64 {
+    // Линейная модель, похожая на logistic regression:
+    // чем выше amountZ, velocity и rule, тем выше вероятность фрода.
+    raw := -3.2 +
+	0.95*amountZ +
+	1.10*velocity +
+	0.85*rule
+
+    return sigmoid(raw)
+}
+
+func decisionByCUSUM(s float64) string {
+    if s > declineThreshold {
+	return "DECLINE"
+    }
+    if s > reviewThreshold {
+	return "REVIEW"
+    }
+    if s > stepUpThreshold {
+	return "STEP_UP_AUTH"
+    }
+    return "APPROVE"
+}
+
+func generatePayment() Payment {
+    mu.Lock()
+    defer mu.Unlock()
+
+    id++
+    now := time.Now().Unix()
+
+    // Нормальный платеж: baseline + Gaussian noise.
+    amount := baseline + normalSigma*rand.NormFloat64()
+    if amount < 1 {
+	amount = 1
+    }
+
+    // Скрытая метка симуляции: фрод или нет.
+    // В реальной системе этой метки на момент платежа нет.
+    isFraud := rand.Float64() < fraudProb
+    if isFraud {
+	amount += fraudShift + rand.Float64()*150
+    }
+
+    // Feature 1: отклонение суммы от нормы клиента.
+    amountZ := math.Abs(amount-baseline) / normalSigma
+
+    // Feature 2: velocity через ядро окна последних 15 секунд.
+    vel := velocityScore(now)
+
+    // Feature 3: rule-risk по реквизитам.
+    rule := ruleScore()
+
+    // ML возвращает локальную вероятность фрода.
+    pFraud := mlScore(amountZ, vel, rule)
+
+    // Вероятность переводим в LLR.
+    llr := safeLogit(pFraud)
+
+    // CUSUM накапливает подозрение.
+    // Если LLR отрицательный, CUSUM уменьшается, но ниже 0 не падает.
+    cusum = math.Max(0, cusum+llr)
+
+    decision := decisionByCUSUM(cusum)
+
+    p := Payment{
+	ID:            id,
+	Time:          time.Now().Format("15:04:05"),
+	Timestamp:     now,
+	Amount:        amount,
+	Baseline:      baseline,
+	VelocityScore: vel,
+	RuleScore:     rule,
+	MLProbability: pFraud,
+	LLR:           llr,
+	CUSUM:         cusum,
+	Decision:      decision,
+	IsFraud:       isFraud,
+    }
+
+    // Baseline обновляем только если платеж прошел без дополнительного контроля.
+    // Иначе фродовые платежи могут испортить профиль клиента.
+    if decision == "APPROVE" {
+	baseline = (1-alpha)*baseline + alpha*amount
+    }
+
+    payments = append(payments, p)
+
+    if len(payments) > 120 {
+	payments = payments[len(payments)-120:]
+    }
+
+    return p
+}
+
+func apiPayments(w http.ResponseWriter, r *http.Request) {
+    mu.Lock()
+    defer mu.Unlock()
+
+    w.Header().Set("Content-Type", "application/json")
+    json.NewEncoder(w).Encode(payments)
+}
+
+func apiNext(w http.ResponseWriter, r *http.Request) {
+    p := generatePayment()
+
+    w.Header().Set("Content-Type", "application/json")
+    json.NewEncoder(w).Encode(p)
+}
+
+func dashboard(w http.ResponseWriter, r *http.Request) {
+    fmt.Fprint(w, page)
+}
+
+func main() {
+    rand.Seed(time.Now().UnixNano())
+
+    for i := 0; i < 20; i++ {
+	generatePayment()
+    }
+
+    http.HandleFunc("/", dashboard)
+    http.HandleFunc("/api/payments", apiPayments)
+    http.HandleFunc("/api/next", apiNext)
+
+    fmt.Println("Dashboard started:")
+    fmt.Println("http://localhost:8080")
+
+    if err := http.ListenAndServe(":8080", nil); err != nil {
+	fmt.Println("Server error:", err)
+    }
+}
+
+const page = `
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Go Anti-Fraud ML + CUSUM</title>
+<style>
+body { font-family: Arial; background:#111827; color:#e5e7eb; margin:20px; }
+h1 { color:#f9fafb; }
+.cards { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:16px; }
+.card { background:#1f2937; padding:14px; border-radius:12px; min-width:135px; }
+.value { font-size:24px; font-weight:bold; }
+button { padding:10px 16px; border:0; border-radius:8px; background:#2563eb; color:white; font-size:16px; margin:10px 8px 12px 0; }
+table { width:100%; border-collapse:collapse; margin-top:20px; }
+th,td { padding:8px; border-bottom:1px solid #374151; text-align:right; }
+th:first-child,td:first-child { text-align:left; }
+.APPROVE { color:#34d399; font-weight:bold; }
+.STEP_UP_AUTH { color:#60a5fa; font-weight:bold; }
+.REVIEW { color:#fbbf24; font-weight:bold; }
+.DECLINE { color:#f87171; font-weight:bold; }
+.fraud { background:#7f1d1d; }
+canvas { background:#030712; border-radius:12px; margin-top:20px; width:100%; max-width:1000px; }
+.note { color:#cbd5e1; }
+</style>
+</head>
+<body>
+
+<h1>Go Anti-Fraud Dashboard: Rules + ML + LLR + CUSUM</h1>
+
+<p class="note">
+ML model gives P(fraud | features). LLR = log(p/(1-p)). CUSUM accumulates fraud evidence.
+</p>
+
+<div class="cards">
+  <div class="card"><div>Total</div><div class="value" id="total">0</div></div>
+  <div class="card"><div>Frauds</div><div class="value" id="frauds">0</div></div>
+  <div class="card"><div>ML Prob</div><div class="value" id="mlp">0</div></div>
+  <div class="card"><div>LLR</div><div class="value" id="llr">0</div></div>
+  <div class="card"><div>Velocity</div><div class="value" id="vel">0</div></div>
+  <div class="card"><div>Rule</div><div class="value" id="rule">0</div></div>
+  <div class="card"><div>CUSUM</div><div class="value" id="cusum">0</div></div>
+  <div class="card"><div>Decision</div><div class="value" id="decision">-</div></div>
+</div>
+
+<button onclick="nextPayment()">Generate payment</button>
+<button onclick="toggleAuto()">Auto mode</button>
+
+<canvas id="chart" width="1000" height="260"></canvas>
+
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>ID</th>
+<th>Amount</th>
+<th>Baseline</th>
+<th>Velocity</th>
+<th>Rule</th>
+<th>ML Prob</th>
+<th>LLR</th>
+<th>CUSUM</th>
+<th>Decision</th>
+<th>Fraud</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+
+<script>
+let auto = false;
+let timer = null;
+
+async function loadPayments() {
+    const res = await fetch('/api/payments');
+    const data = await res.json();
+    render(data);
+}
+
+async function nextPayment() {
+    await fetch('/api/next');
+    await loadPayments();
+}
+
+function toggleAuto() {
+    auto = !auto;
+    if (auto) timer = setInterval(nextPayment, 600);
+    else clearInterval(timer);
+}
+
+function render(data) {
+    const last = data[data.length - 1];
+
+    document.getElementById('total').innerText = data.length;
+    document.getElementById('frauds').innerText = data.filter(p => p.isFraud).length;
+
+    document.getElementById('mlp').innerText = last ? last.mlProbability.toFixed(3) : 0;
+    document.getElementById('llr').innerText = last ? last.llr.toFixed(2) : 0;
+    document.getElementById('vel').innerText = last ? last.velocityScore.toFixed(2) : 0;
+    document.getElementById('rule').innerText = last ? last.ruleScore.toFixed(2) : 0;
+    document.getElementById('cusum').innerText = last ? last.cusum.toFixed(2) : 0;
+
+    document.getElementById('decision').innerText = last ? last.decision : "-";
+    document.getElementById('decision').className = "value " + (last ? last.decision : "");
+
+    let rows = "";
+    data.slice().reverse().forEach(p => {
+        rows += '<tr class="' + (p.isFraud ? 'fraud' : '') + '">' +
+            '<td>' + p.time + '</td>' +
+            '<td>' + p.id + '</td>' +
+            '<td>' + p.amount.toFixed(2) + '</td>' +
+            '<td>' + p.baseline.toFixed(2) + '</td>' +
+            '<td>' + p.velocityScore.toFixed(2) + '</td>' +
+            '<td>' + p.ruleScore.toFixed(2) + '</td>' +
+            '<td>' + p.mlProbability.toFixed(3) + '</td>' +
+            '<td>' + p.llr.toFixed(2) + '</td>' +
+            '<td>' + p.cusum.toFixed(2) + '</td>' +
+            '<td class="' + p.decision + '">' + p.decision + '</td>' +
+            '<td>' + p.isFraud + '</td>' +
+        '</tr>';
+    });
+
+    document.getElementById('rows').innerHTML = rows;
+
+    draw(data);
+}
+
+function draw(data) {
+    const canvas = document.getElementById('chart');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    if (data.length < 2) return;
+
+    const maxY = Math.max(...data.map(p => p.cusum), 9);
+    const minY = 0;
+
+    function x(i) {
+        return 40 + i * ((canvas.width - 70) / (data.length - 1));
+    }
+
+    function y(v) {
+        return canvas.height - 30 - ((v - minY) / (maxY - minY)) * (canvas.height - 60);
+    }
+
+    ctx.strokeStyle = '#6b7280';
+    ctx.beginPath();
+    ctx.moveTo(40,20);
+    ctx.lineTo(40,canvas.height-30);
+    ctx.lineTo(canvas.width-20,canvas.height-30);
+    ctx.stroke();
+
+    ctx.fillStyle = '#e5e7eb';
+    ctx.fillText('CUSUM risk: blue=STEP_UP, yellow=REVIEW, red=DECLINE', 45, 18);
+
+    ctx.strokeStyle = '#f59e0b';
+    ctx.beginPath();
+    data.forEach((p,i) => {
+        if (i === 0) ctx.moveTo(x(i), y(p.cusum));
+        else ctx.lineTo(x(i), y(p.cusum));
+    });
+    ctx.stroke();
+
+    const thresholds = [
+        [2.0, '#60a5fa'],
+        [4.5, '#fbbf24'],
+        [8.0, '#ef4444']
+    ];
+
+    thresholds.forEach(([v,c]) => {
+        ctx.strokeStyle = c;
+        ctx.beginPath();
+        ctx.moveTo(40,y(v));
+        ctx.lineTo(canvas.width-20,y(v));
+        ctx.stroke();
+    });
+}
+
+loadPayments();
+</script>
+
+</body>
+</html>
+`

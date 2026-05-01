@@ -1,0 +1,107 @@
+body {
+    font-family: Arial, sans-serif;
+    background: #111827;
+    color: #e5e7eb;
+    margin: 20px;
+}
+
+h1 {
+    color: #f9fafb;
+}
+
+.cards {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.card {
+    background: #1f2937;
+    padding: 14px;
+    border-radius: 12px;
+    min-width: 135px;
+}
+
+.value {
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.frauds-title {
+    background-color: darkred;
+}
+
+button {
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 8px;
+    background: #2563eb;
+    color: white;
+    font-size: 16px;
+    margin: 10px 8px 12px 0;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+canvas {
+    background: #030712;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 1000px;
+    margin-top: 12px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 18px;
+}
+
+th,
+td {
+    padding: 7px;
+    border-bottom: 1px solid #374151;
+    text-align: right;
+}
+
+th:first-child,
+td:first-child {
+    text-align: left;
+}
+
+.APPROVE {
+    color: #34d399;
+    font-weight: bold;
+}
+
+.STEP_UP_AUTH {
+    color: #60a5fa;
+    font-weight: bold;
+}
+
+.REVIEW {
+    color: #fbbf24;
+    font-weight: bold;
+}
+
+.DECLINE {
+    color: #f87171;
+    font-weight: bold;
+}
+
+.attack {
+    background: #4c1d95;
+}
+
+.tau {
+    background: #92400e;
+    font-weight: bold;
+}
+
+.note {
+    color: #cbd5e1;
+}

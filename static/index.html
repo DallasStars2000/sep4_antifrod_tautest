@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Anti-Fraud CUSUM Tau</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<h1>Anti-Fraud: СЕП 4.1 Instant payment + τ Detection</h1>
+
+<p class="note">
+    τ = перша точка, де CUSUM перехрещує STEP_UP threshold.
+    <br>
+    **Фіолетовий фон = прихований режим атаки.
+</p>
+
+<div class="cards">
+    <div class="card">
+        <div>Total</div>
+        <div id="total" class="value">0</div>
+    </div>
+
+    <div class="card">
+        <div class="frauds-title">Frauds</div>
+        <div id="frauds" class="value">0</div>
+    </div>
+
+    <div class="card">
+        <div>Tau Count</div>
+        <div id="tauCount" class="value">0</div>
+    </div>
+
+    <div class="card">
+        <div>ML Prob</div>
+        <div id="mlp" class="value">0</div>
+    </div>
+
+    <div class="card">
+        <div>LLR</div>
+        <div id="llr" class="value">0</div>
+    </div>
+
+    <div class="card">
+        <div>CUSUM</div>
+        <div id="cusum" class="value">0</div>
+    </div>
+
+    <div class="card">
+        <div>Decision</div>
+        <div id="decision" class="value">-</div>
+    </div>
+</div>
+
+<button id="generateButton" type="button">Generate payment</button>
+<button id="autoButton" type="button">Auto mode</button>
+
+<canvas id="chart" width="1000" height="280"></canvas>
+
+<table>
+    <thead>
+    <tr>
+        <th>Time</th>
+        <th>ID</th>
+        <th>Amount</th>
+        <th>Baseline</th>
+        <th>Velocity</th>
+        <th>Rule</th>
+        <th>ML Prob</th>
+        <th>LLR</th>
+        <th>CUSUM</th>
+        <th>Decision</th>
+        <th>Attack</th>
+        <th>τ</th>
+    </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+</table>
+
+<script src="/app.js"></script>
+</body>
+</html>

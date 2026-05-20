@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Технічний опис лабораторії AntiFraud SEP</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --accent: #0f766e;
+      --warning: #b45309;
+      --border: #dbe3ef;
+      --soft: #eaf1fb;
+      --success-bg: #ecfdf5;
+      --warning-bg: #fffbeb;
+      --blue-bg: #eff6ff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    .page {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 32px 20px 56px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #0f172a, #1d4ed8 60%, #0f766e);
+      color: white;
+      padding: 42px;
+      border-radius: 28px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.2);
+      margin-bottom: 28px;
+    }
+
+    .hero .label {
+      display: inline-block;
+      padding: 6px 12px;
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 999px;
+      font-size: 13px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+      background: rgba(255,255,255,0.08);
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: 36px;
+      line-height: 1.15;
+    }
+
+    .hero p {
+      max-width: 860px;
+      margin: 0;
+      font-size: 18px;
+      color: #e5edff;
+    }
+
+    .grid { display: grid; gap: 20px; }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 12px 28px rgba(31, 41, 55, 0.06);
+    }
+
+    .card h2,
+    .card h3 {
+      margin-top: 0;
+      color: var(--primary-dark);
+    }
+
+    .card h2 { font-size: 25px; margin-bottom: 12px; }
+    .card h3 { font-size: 19px; margin-bottom: 10px; }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--soft);
+      color: var(--primary-dark);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .section { margin-top: 22px; }
+
+    ul { padding-left: 22px; margin: 10px 0 0; }
+    li { margin: 8px 0; }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      align-items: stretch;
+      margin-top: 16px;
+    }
+
+    .step {
+      background: var(--blue-bg);
+      border: 1px solid #bfdbfe;
+      border-radius: 18px;
+      padding: 16px;
+      min-height: 112px;
+      position: relative;
+    }
+
+    .step strong {
+      display: block;
+      color: var(--primary-dark);
+      margin-bottom: 6px;
+    }
+
+    .step span {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .step::after {
+      content: "→";
+      position: absolute;
+      right: -13px;
+      top: 42%;
+      color: var(--primary);
+      font-weight: bold;
+      font-size: 22px;
+      z-index: 2;
+    }
+
+    .step:last-child::after { display: none; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      border-radius: 16px;
+      font-size: 15px;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 13px 14px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #eef4ff;
+      color: var(--primary-dark);
+      font-weight: 700;
+    }
+
+    tr:nth-child(even) td { background: #fafcff; }
+
+    .callout {
+      border-left: 5px solid var(--primary);
+      background: var(--blue-bg);
+      padding: 16px 18px;
+      border-radius: 16px;
+      margin-top: 14px;
+    }
+
+    .callout.success {
+      border-left-color: var(--accent);
+      background: var(--success-bg);
+    }
+
+    .callout.warning {
+      border-left-color: var(--warning);
+      background: var(--warning-bg);
+    }
+
+    .architecture {
+      background: #0f172a;
+      color: #e5e7eb;
+      border-radius: 22px;
+      padding: 24px;
+      overflow-x: auto;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 14px;
+      line-height: 1.55;
+      margin-top: 14px;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+    }
+
+    .architecture .hl { color: #93c5fd; }
+    .architecture .ok { color: #86efac; }
+    .architecture .warn { color: #fcd34d; }
+
+    .kpi {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .kpi-item {
+      background: #f8fbff;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .kpi-item strong {
+      display: block;
+      font-size: 24px;
+      color: var(--primary-dark);
+      margin-bottom: 4px;
+    }
+
+    .footer {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+    }
+
+    @media (max-width: 900px) {
+      .grid-2, .grid-3, .flow, .kpi { grid-template-columns: 1fr; }
+      .step::after { display: none; }
+      .hero { padding: 28px; }
+      h1 { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <div class="label">Технічний опис</div>
+      <h1>Лабораторія перевірки антифрод‑ідей для СЕП</h1>
+      <p>
+        Пропонується створити ізольоване лабораторне середовище для швидкої перевірки гіпотез антифрод‑контролю на потоці платежів СЕП, починаючи з обробки XML‑повідомлень pacs.008 та сценаріїв миттєвих платежів.
+      </p>
+      <div class="badge-row">
+        <span class="badge">pacs.008 XML</span>
+        <span class="badge">Миттєві платежі</span>
+        <span class="badge">Linux Red Hat</span>
+        <span class="badge">Контейнери</span>
+        <span class="badge">Готовність до інтеграції з IBM Safer Payments</span>
+      </div>
+    </section>
+
+    <section class="grid grid-2">
+      <div class="card">
+        <h2>1. Мета лабораторії</h2>
+        <p>
+          Мета лабораторії — отримати керований технічний майданчик, де можна безпечно перевіряти антифрод‑ідеї без впливу на промисловий контур СЕП.
+        </p>
+        <ul>
+          <li>розбирати реальні або тестові повідомлення pacs.008;</li>
+          <li>витягувати ознаки платежу для аналізу ризику;</li>
+          <li>підключати прості правила, статистичні методи, ML‑моделі або зовнішні scoring‑сервіси;</li>
+          <li>порівнювати власні підходи з результатами IBM Safer Payments;</li>
+          <li>швидко демонструвати результати керівництву та бізнес‑підрозділам.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>2. Початкові умови</h2>
+        <ul>
+          <li>є стенд СЕП, де платіжні повідомлення передаються у форматі XML pacs.008;</li>
+          <li>на першому етапі достатньо сценаріїв миттєвих платежів, де в одному pacs.008 міститься один платіж;</li>
+          <li>можна виділити Linux Red Hat server для розміщення контейнерів лабораторії;</li>
+          <li>лабораторія не втручається у промислову обробку платежів;</li>
+          <li>результат аналізу використовується як експериментальний скоринг та аналітична інформація.</li>
+        </ul>
+        <div class="callout success">
+          Такий підхід дозволяє почати з мінімального, але правильного ядра: parser → feature extractor → scoring → dashboard/API.
+        </div>
+      </div>
+    </section>
+
+    <section class="card section">
+      <h2>3. Чому parser потрібен навіть за наявності IBM Safer Payments</h2>
+      <p>
+        Якщо за платежем уже є скоринг IBM Safer Payments, parser усе одно потрібен. Він є технічною основою лабораторії, оскільки забезпечує незалежне читання pacs.008, нормалізацію даних і підготовку ознак для власних експериментів.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Функція parser</th>
+            <th>Навіщо це потрібно лабораторії</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Розбір XML pacs.008</td><td>Отримання структурованих даних платежу зі стандартного повідомлення СЕП.</td></tr>
+          <tr><td>Нормалізація полів</td><td>Приведення реквізитів, сум, валют, ідентифікаторів та учасників до єдиної внутрішньої моделі.</td></tr>
+          <tr><td>Витягування ознак</td><td>Підготовка ознак для правил, статистики, CUSUM, ML‑моделей або стохастичних експериментів.</td></tr>
+          <tr><td>Зіставлення зі скорингом IBM</td><td>Порівняння: що показав зовнішній scoring і що показує внутрішня лабораторна логіка.</td></tr>
+          <tr><td>Аудит і відтворюваність</td><td>Можливість пояснити, які дані були витягнуті та на підставі чого сформовано ризик‑сигнал.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card section">
+      <h2>4. Запропонований потік обробки</h2>
+      <div class="flow">
+        <div class="step"><strong>1. pacs.008</strong><span>Отримання XML‑повідомлення зі стенда СЕП.</span></div>
+        <div class="step"><strong>2. Parser</strong><span>Розбір XML і перевірка структури повідомлення.</span></div>
+        <div class="step"><strong>3. Ознаки</strong><span>Витягування ознак платежу та контексту.</span></div>
+        <div class="step"><strong>4. Scoring</strong><span>Правила, статистика, модель або IBM Safer Payments.</span></div>
+        <div class="step"><strong>5. Результат</strong><span>Ризик‑сигнал, пояснення, dashboard, API.</span></div>
+      </div>
+    </section>
+
+    <section class="card section">
+      <h2>5. Логічна архітектура лабораторії</h2>
+      <div class="architecture">
+        <span class="hl">[Стенд СЕП]</span><br />
+        &nbsp;&nbsp;└── XML pacs.008<br />
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── <span class="ok">[pacs.008 Parser Service]</span><br />
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── validation<br />
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── normalization<br />
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── feature extraction<br />
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="ok">[Rules / Statistical Engine]</span><br />
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="ok">[Experimental ML / CUSUM / Stochastic Models]</span><br />
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── <span class="warn">[IBM Safer Payments Score Adapter]</span><br />
+        <br />
+        <span class="hl">[Storage]</span> події / ознаки / score / пояснення<br />
+        <span class="hl">[API]</span> запит результату, replay, порівняння сценаріїв<br />
+        <span class="hl">[Dashboard]</span> моніторинг, аналітика, управлінська демонстрація
+      </div>
+    </section>
+
+    <section class="grid grid-3 section">
+      <div class="card">
+        <h3>Parser Service</h3>
+        <p>Базовий сервіс лабораторії. Приймає pacs.008, розбирає XML, виділяє ключові поля платежу та формує внутрішній об'єкт PaymentEvent.</p>
+      </div>
+      <div class="card">
+        <h3>Scoring Layer</h3>
+        <p>Єдиний шар оцінки ризику. Може включати прості правила, статистичні методи, CUSUM, ML‑моделі та адаптер до IBM Safer Payments.</p>
+      </div>
+      <div class="card">
+        <h3>Dashboard / API</h3>
+        <p>Вітрина результатів: вхідний платіж, витягнуті ознаки, ризик‑оцінка, пояснення причин і порівняння різних підходів.</p>
+      </div>
+    </section>
+
+    <section class="card section">
+      <h2>6. Мінімальний склад першої версії</h2>
+      <table>
+        <thead>
+          <tr><th>Компонент</th><th>Призначення</th><th>Технологічний варіант</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>pacs.008 parser</td><td>Розбір XML і формування внутрішньої моделі платежу.</td><td>Go або Rust service у контейнері.</td></tr>
+          <tr><td>Feature extractor</td><td>Виділення ознак для антифрод‑аналізу.</td><td>Вбудований модуль parser service або окремий сервіс.</td></tr>
+          <tr><td>Scoring prototype</td><td>Первинні правила ризику та порівняння зі скорингом IBM.</td><td>Rule engine + scoring adapter.</td></tr>
+          <tr><td>Storage</td><td>Зберігання подій, ознак і результатів аналізу.</td><td>PostgreSQL, SQLite для MVP або файловий JSON‑лог.</td></tr>
+          <tr><td>Dashboard</td><td>Демонстрація результату для технічних та управлінських обговорень.</td><td>HTML/JS dashboard або легкий web service.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card section">
+      <h2>7. Етапи реалізації</h2>
+      <table>
+        <thead>
+          <tr><th>Етап</th><th>Зміст</th><th>Результат</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Етап 1</td><td>Розроблення parser для pacs.008 миттєвого платежу.</td><td>PaymentEvent JSON з XML pacs.008.</td></tr>
+          <tr><td>Етап 2</td><td>Формування базового набору ознак платежу.</td><td>Feature vector для аналізу ризику.</td></tr>
+          <tr><td>Етап 3</td><td>Додавання простого scoring: правила, ліміти, відхилення, частотні ознаки.</td><td>Первинний risk score і пояснення.</td></tr>
+          <tr><td>Етап 4</td><td>Підключення результату IBM Safer Payments як зовнішнього benchmark.</td><td>Порівняння власного аналізу та IBM score.</td></tr>
+          <tr><td>Етап 5</td><td>Dashboard і сценарії демонстрації.</td><td>Готовий управлінський demo‑контур лабораторії.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="grid grid-2 section">
+      <div class="card">
+        <h2>8. Очікувані результати</h2>
+        <ul>
+          <li>швидке тестування антифрод‑гіпотез без зміни промислового СЕП;</li>
+          <li>розуміння, які ознаки pacs.008 найбільш корисні для оцінки ризику;</li>
+          <li>порівняння внутрішніх підходів з IBM Safer Payments;</li>
+          <li>формування технічного заділу для майбутнього промислового антифрод‑контуру;</li>
+          <li>накопичення датасету для подальшого аналізу та моделювання.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>9. Управлінська цінність</h2>
+        <p>
+          Лабораторія знижує невизначеність перед ухваленням архітектурних рішень. Замість обговорення абстрактної ідеї з'являється перевірюваний технічний контур, де можна вимірювати, порівнювати та демонструвати результати.
+        </p>
+        <div class="callout warning">
+          Важливо: лабораторія не замінює промислове антифрод‑рішення. Вона потрібна для перевірки ідей, підготовки вимог та об'єктивного порівняння варіантів.
+        </div>
+      </div>
+    </section>
+
+    <section class="card section">
+      <h2>10. Контрольні показники першої версії</h2>
+      <div class="kpi">
+        <div class="kpi-item"><strong>1</strong><span>тип повідомлення на старті: pacs.008</span></div>
+        <div class="kpi-item"><strong>1</strong><span>платіж у повідомленні для MVP миттєвих платежів</span></div>
+        <div class="kpi-item"><strong>5+</strong><span>базових ознак платежу для risk score</span></div>
+        <div class="kpi-item"><strong>2+</strong><span>варіанти scoring для порівняння</span></div>
+      </div>
+    </section>
+
+    <section class="card section">
+      <h2>11. Висновок</h2>
+      <p>
+        Створення лабораторії AntiFraud SEP доцільно почати з parser для pacs.008. Це мінімальний, але стратегічно правильний перший крок: він дає контроль над вхідними даними, забезпечує незалежність експериментів і створює основу для порівняння власних підходів з IBM Safer Payments.
+      </p>
+      <div class="callout success">
+        Рекомендоване рішення: розгорнути контейнерний лабораторний контур на виділеному Linux Red Hat server і реалізувати першу версію parser + feature extractor + scoring demo.
+      </div>
+    </section>
+
+    <div class="footer">
+      Лабораторія AntiFraud SEP · Технічний опис для попереднього управлінського обговорення
+    </div>
+  </main>
+</body>
+</html>
